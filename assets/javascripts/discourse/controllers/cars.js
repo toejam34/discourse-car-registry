@@ -1,28 +1,40 @@
+import { tracked } from "@glimmer/tracking";
 import Controller from "@ember/controller";
 import { action } from "@ember/object";
-import { debounce } from "@ember/runloop";
+import { cancel } from "@ember/runloop";
 import { service } from "@ember/service";
-import { tracked } from "@glimmer/tracking";
+import discourseDebounce from "discourse/lib/debounce";
 import AddEditCarModal from "../components/modal/add-edit-car-modal";
+
+// Keys match SORTS in the Rails CarsController; labels are in client.en.yml.
+const SORT_KEYS = [
+  "user",
+  "model",
+  "colour",
+  "trim",
+  "location",
+  "plaque",
+  "reg_number",
+  "reg_date",
+  "forum_name",
+];
 
 export default class CarsController extends Controller {
   @service currentUser;
   @service modal;
   @service router;
 
-  queryParams = ["q", "page", "model_id", "location_id"];
-
-  q = "";
-  page = 1;
-  model_id = "";
-  location_id = "";
-
+  @tracked q = "";
+  @tracked page = 1;
+  @tracked model_id = "";
+  @tracked location_id = "";
+  @tracked sort = "";
+  @tracked dir = "asc";
   @tracked searchValue = "";
 
-  constructor(...args) {
-    super(...args);
-    this.searchValue = this.q || "";
-  }
+  queryParams = ["q", "page", "model_id", "location_id", "sort", "dir"];
+  sortKeys = SORT_KEYS;
+  pendingSearch = null;
 
   get isFirstPage() {
     return Number(this.page) <= 1;
@@ -32,47 +44,96 @@ export default class CarsController extends Controller {
     return Number(this.page) >= Number(this.model?.meta?.total_pages || 1);
   }
 
+  get isDescending() {
+    return this.dir === "desc";
+  }
+
+  get hasActiveFilters() {
+    return Boolean(
+      this.searchValue || this.model_id || this.location_id || this.sort
+    );
+  }
+
+  get total() {
+    return this.model?.meta?.total || 0;
+  }
+
+  get formattedTotal() {
+    return this.total.toLocaleString();
+  }
+
+  // Shows a search that came from the address bar or the back button, without
+  // overwriting anything still being typed.
+  syncSearchBox() {
+    if (!this.pendingSearch) {
+      this.searchValue = this.q || "";
+    }
+  }
+
+  // Any new search, filter or sort starts again from the first page.
+  applyParams(queryParams) {
+    this.cancelPendingSearch();
+    this.router.transitionTo("cars", {
+      queryParams: { q: this.searchValue, ...queryParams, page: 1 },
+    });
+  }
+
+  cancelPendingSearch() {
+    cancel(this.pendingSearch);
+    this.pendingSearch = null;
+  }
+
+  applySearch() {
+    this.pendingSearch = null;
+    this.router.replaceWith("cars", {
+      queryParams: { q: this.searchValue, page: 1 },
+    });
+  }
+
   @action
   onSearch(event) {
     this.searchValue = event.target.value;
-    debounce(this, this.applySearch, 400);
+    this.pendingSearch = discourseDebounce(this, this.applySearch, 400);
+  }
+
+  @action
+  onSearchSubmit(event) {
+    event.preventDefault();
+    this.applyParams({});
+    // Puts the phone keyboard away so the results can be seen.
+    document.activeElement?.blur();
   }
 
   @action
   onModelChange(event) {
-    this.router.transitionTo("cars", {
-      queryParams: {
-        q: this.q || "",
-        model_id: event.target.value || "",
-        location_id: this.location_id || "",
-        page: 1,
-      },
-    });
+    this.applyParams({ model_id: event.target.value });
   }
 
   @action
   onLocationChange(event) {
-    this.router.transitionTo("cars", {
-      queryParams: {
-        q: this.q || "",
-        model_id: this.model_id || "",
-        location_id: event.target.value || "",
-        page: 1,
-      },
-    });
+    this.applyParams({ location_id: event.target.value });
+  }
+
+  @action
+  onSortChange(event) {
+    this.applyParams({ sort: event.target.value, dir: "asc" });
+  }
+
+  @action
+  sortBy(key) {
+    const reverse = this.sort === key && !this.isDescending;
+    this.applyParams({ sort: key, dir: reverse ? "desc" : "asc" });
+  }
+
+  @action
+  toggleDirection() {
+    this.applyParams({ dir: this.isDescending ? "asc" : "desc" });
   }
 
   @action
   resetFilters() {
     this.searchValue = "";
-    this.router.transitionTo("cars", {
-      queryParams: {
-        q: "",
-        model_id: "",
-        location_id: "",
-        page: 1,
-      },
-    });
+    this.applyParams({ model_id: "", location_id: "", sort: "", dir: "asc" });
   }
 
   @action
@@ -111,17 +172,6 @@ export default class CarsController extends Controller {
         car,
         meta: this.model.meta,
         onSuccess: () => this.router.refresh(),
-      },
-    });
-  }
-
-  applySearch() {
-    this.router.transitionTo("cars", {
-      queryParams: {
-        q: this.searchValue || "",
-        model_id: this.model_id || "",
-        location_id: this.location_id || "",
-        page: 1,
       },
     });
   }
