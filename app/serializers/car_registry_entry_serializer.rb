@@ -20,7 +20,9 @@ module ::CarRegistry
                :unique_information,
                :created_at,
                :updated_at,
-               :can_edit
+               :can_edit,
+               :can_claim,
+               :claim_status
 
     def avatar_url
       template = object.user&.avatar_template
@@ -41,6 +43,18 @@ module ::CarRegistry
       object.car_reg_date&.strftime("%d/%m/%Y")
     end
 
+    def can_claim
+      object.user.blank? && claim_status.nil? && ::CarRegistry.can_add_cars?(scope&.user)
+    end
+
+    # The viewer's own claim on this car, if there is one.
+    def claim_status
+      return if scope&.user.blank? || object.user.present?
+
+      claims = @options[:claims]
+      claims ? claims[object.id] : object.claims.find_by(user_id: scope.user.id)&.status
+    end
+
     def can_edit
       return false unless scope&.user
 
@@ -49,4 +63,6 @@ module ::CarRegistry
   end
 end
 
-CarRegistryEntrySerializer = ::CarRegistry::CarRegistryEntrySerializer unless defined?(CarRegistryEntrySerializer)
+CarRegistryEntrySerializer = ::CarRegistry::CarRegistryEntrySerializer unless defined?(
+  CarRegistryEntrySerializer
+)

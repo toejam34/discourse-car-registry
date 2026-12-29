@@ -5,6 +5,7 @@ import { cancel } from "@ember/runloop";
 import { service } from "@ember/service";
 import discourseDebounce from "discourse/lib/debounce";
 import AddEditCarModal from "../components/modal/add-edit-car-modal";
+import ClaimCarModal from "../components/modal/claim-car-modal";
 
 // Keys match SORTS in the Rails CarsController; labels are in client.en.yml.
 const SORT_KEYS = [
@@ -162,6 +163,13 @@ export default class CarsController extends Controller {
         meta: this.model.meta,
         onSuccess: () => this.router.refresh(),
       },
+    });
+  }
+
+  @action
+  openClaimModal(car) {
+    this.modal.show(ClaimCarModal, {
+      model: { car, onSuccess: () => this.router.refresh() },
     });
   }
 

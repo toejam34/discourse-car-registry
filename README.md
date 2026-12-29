@@ -11,6 +11,8 @@ Native vehicle registry for TurboRenault's Discourse forum.
 - Entries show as cards with a sort menu on phones and other narrow screens
 - Registered members can add vehicles when `car_registry_allow_all_users_to_add` is enabled
 - Owners and administrators can edit/remove entries
+- Members can claim an entry with no owner ("This is my car"); admins approve or reject claims at `/review`
+- Members' cars are listed on their forum profile
 - Model/location administration APIs under `/admin/car_models` and `/admin/car_locations`
 - Light/dark theme-friendly styling
 

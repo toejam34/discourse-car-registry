@@ -9,6 +9,9 @@ import i18n from "discourse/helpers/i18n";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 
+// Ids can be numbers or text depending on whether they were just picked.
+const isSelected = (id, value) => String(id) === String(value ?? "");
+
 export default class AddEditCarModal extends Component {
   @tracked modelId = this.args.model?.car?.model_id ?? "";
   @tracked locationId = this.args.model?.car?.location_id ?? "";
@@ -16,7 +19,7 @@ export default class AddEditCarModal extends Component {
   @tracked trim = this.args.model?.car?.trim ?? "";
   @tracked plaqueNumber = this.args.model?.car?.plaque_number ?? "";
   @tracked regNumber = this.args.model?.car?.reg_number ?? "";
-  @tracked carRegDate = this.args.model?.car?.car_reg_date ?? "";
+  @tracked carRegDate = this.args.model?.car?.car_reg_date?.slice(0, 10) ?? "";
   @tracked forumName = this.args.model?.car?.forum_name ?? "";
   @tracked uniqueInformation = this.args.model?.car?.unique_information ?? "";
   @tracked isSaving = false;
@@ -40,6 +43,10 @@ export default class AddEditCarModal extends Component {
     return this.args.model?.meta?.locations || [];
   }
 
+  get colours() {
+    return this.args.model?.meta?.colours || [];
+  }
+
   <template>
     <DModal
       @title={{i18n this.titleKey}}
@@ -51,27 +58,32 @@ export default class AddEditCarModal extends Component {
         <div class="form-horizontal">
           <div class="control-group">
             <label>{{i18n "car_registry.modal.model_label"}}</label>
-            <select class="form-control" value={{this.modelId}} {{on "change" this.updateModelId}}>
-              <option value="">{{i18n "car_registry.filters.all_models"}}</option>
+            <select class="form-control" {{on "change" this.updateModelId}}>
+              <option value="" selected={{isSelected "" this.modelId}}>{{i18n "car_registry.modal.no_model"}}</option>
               {{#each this.models as |model|}}
-                <option value={{model.id}}>{{model.name}}</option>
+                <option value={{model.id}} selected={{isSelected model.id this.modelId}}>{{model.name}}</option>
               {{/each}}
             </select>
           </div>
 
           <div class="control-group">
             <label>{{i18n "car_registry.modal.location_label"}}</label>
-            <select class="form-control" value={{this.locationId}} {{on "change" this.updateLocationId}}>
-              <option value="">{{i18n "car_registry.filters.all_locations"}}</option>
+            <select class="form-control" {{on "change" this.updateLocationId}}>
+              <option value="" selected={{isSelected "" this.locationId}}>{{i18n "car_registry.modal.no_location"}}</option>
               {{#each this.locations as |location|}}
-                <option value={{location.id}}>{{location.name}}</option>
+                <option value={{location.id}} selected={{isSelected location.id this.locationId}}>{{location.name}}</option>
               {{/each}}
             </select>
           </div>
 
           <div class="control-group">
             <label>{{i18n "car_registry.modal.colour_label"}}</label>
-            <input class="form-control" value={{this.colour}} {{on "input" this.updateColour}} />
+            <input class="form-control" list="car-registry-colours" value={{this.colour}} {{on "input" this.updateColour}} />
+            <datalist id="car-registry-colours">
+              {{#each this.colours as |colour|}}
+                <option value={{colour}}></option>
+              {{/each}}
+            </datalist>
           </div>
 
           <div class="control-group">

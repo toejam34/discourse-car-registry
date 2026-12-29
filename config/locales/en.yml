@@ -1,5 +1,0 @@
-en:
-  site_settings:
-    car_registry_enabled: "Enable Car Registry plugin"
-    car_registry_allow_all_users_to_add: "Allow all registered members to add their vehicles"
-    car_registry_title: "Title for Car Registry navigation and header"

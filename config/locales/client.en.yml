@@ -1,11 +1,31 @@
 en:
   js:
+    review:
+      types:
+        reviewable_car_claim:
+          title: "Car claim"
     car_registry:
       title: "Car Registry"
       register_button: "Register Your Vehicle"
       edit_button: "Edit Vehicle"
       no_results: "No vehicles found matching your criteria."
       pagination: "Page {{current}} of {{total}}"
+      claim:
+        button: "This is my car"
+        pending: "Claim waiting for approval"
+        rejected: "Claim not approved"
+        title: "Claim this car"
+        explain: "An admin will check your claim. Once it's approved, the car is linked to your profile and you can edit its details."
+        message_label: "How can you show it's yours? (optional)"
+        message_placeholder: "For example, when you bought it or who had it before you"
+        submit: "Send claim"
+        review_label: "Car claim"
+        listed_as: "Listed as"
+        message: "Message"
+      profile:
+        one: "Car"
+        other: "Cars"
+      unknown_model: "Unknown model"
       previous_page: "Previous page"
       next_page: "Next page"
       results:
@@ -38,6 +58,8 @@ en:
       modal:
         title_new: "Register Your Vehicle"
         title_edit: "Edit Vehicle Details"
+        no_model: "Leave blank"
+        no_location: "Leave blank"
         model_label: "Car Model"
         location_label: "Location"
         colour_label: "Colour / Paint Code"
