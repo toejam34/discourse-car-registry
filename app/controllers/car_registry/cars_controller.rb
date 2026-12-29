@@ -44,7 +44,12 @@ module ::CarRegistry
           entries = apply_sort(entries).offset((page - 1) * per_page).limit(per_page)
 
           render json: {
-                   cars: serialize_data(entries, ::CarRegistry::CarRegistryEntrySerializer),
+                   cars:
+                     serialize_data(
+                       entries,
+                       ::CarRegistry::CarRegistryEntrySerializer,
+                       claims: own_claims(entries),
+                     ),
                    meta: {
                      total: total_count,
                      total_pages: total_pages,
@@ -112,9 +117,15 @@ module ::CarRegistry
     end
 
     def ensure_user_can_add
-      return if SiteSetting.car_registry_allow_all_users_to_add || current_user.admin?
+      raise Discourse::InvalidAccess unless ::CarRegistry.can_add_cars?(current_user)
+    end
 
-      raise Discourse::InvalidAccess
+    def own_claims(entries)
+      return {} if current_user.blank?
+
+      ::CarRegistryClaim
+        .where(user_id: current_user.id, entry_id: entries.map(&:id))
+        .to_h { |claim| [claim.entry_id, claim.status] }
     end
 
     def can_edit?(entry)

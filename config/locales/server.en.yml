@@ -1,0 +1,22 @@
+en:
+  site_settings:
+    car_registry_enabled: "Enable Car Registry plugin"
+    car_registry_allow_all_users_to_add: "Allow all registered members to add their vehicles"
+    car_registry_title: "Title for Car Registry navigation and header"
+  car_registry:
+    title: "Car Registry"
+    errors:
+      has_owner: "This car already belongs to a member."
+      already_claimed: "You have already claimed this car."
+    notifications:
+      claim_approved: "Your claim was approved: %{car}"
+      claim_rejected: "Your claim was not approved: %{car}"
+    reviewables:
+      approve_claim:
+        title: "Approve"
+        description: "Link this car to the member and let them edit it."
+        complete: "The car now belongs to this member."
+      reject_claim:
+        title: "Reject"
+        description: "Leave the car without an owner."
+        complete: "The claim was rejected."

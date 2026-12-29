@@ -230,6 +230,18 @@
     }
   }
 
+  .car-registry-claim,
+  .car-registry-claim-status {
+    display: block;
+    padding: 0.15rem 0 0;
+    font-size: 0.8rem;
+    font-weight: 400;
+  }
+
+  .car-registry-claim-status {
+    color: var(--primary-medium);
+  }
+
   .car-registry-empty {
     text-align: center;
     padding: 3rem 1rem;
@@ -328,7 +340,9 @@
 
             &.member-col {
               display: flex;
+              flex-wrap: wrap;
               align-items: center;
+              gap: 0.25rem 1rem;
               grid-column: 1 / -1;
               min-height: 40px;
               padding-right: 60px;
@@ -338,6 +352,11 @@
             &.car-registry-empty {
               grid-column: 1 / -1;
               min-width: 0;
+            }
+
+            .car-registry-claim {
+              min-height: 40px;
+              padding: 0;
             }
 
             // No hover text on a phone, so show the notes in full
@@ -358,6 +377,85 @@
           }
         }
       }
+    }
+  }
+}
+
+.add-edit-car-modal .control-group {
+  margin-bottom: 0.9rem;
+
+  label {
+    margin-bottom: 0.25rem;
+  }
+
+  input,
+  select,
+  textarea {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    font-size: 16px; // anything smaller makes iPhones zoom in on tap
+    color: var(--primary);
+    background-color: var(--secondary);
+    border: 1px solid var(--primary-low-mid);
+    border-radius: 8px;
+  }
+
+  input,
+  select {
+    height: 44px;
+  }
+}
+
+.claim-car-modal textarea {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  font-size: 16px;
+}
+
+.car-registry-claim-details {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.35rem 1rem;
+  margin: 0;
+
+  dt {
+    font-weight: 400;
+    color: var(--primary-medium);
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.car-registry-profile {
+  margin: 0.75rem 0;
+
+  &__label {
+    color: var(--primary-medium);
+  }
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0.35rem 0 0;
+    list-style: none;
+  }
+
+  li {
+    padding: 0.3rem 0.7rem;
+    border: 1px solid var(--primary-low-mid);
+    border-radius: 8px;
+
+    span {
+      margin-left: 0.35rem;
+      color: var(--primary-medium);
     }
   }
 }

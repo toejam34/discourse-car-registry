@@ -7,6 +7,7 @@ import CarRegistrySortHeader from "../components/car-registry-sort-header";
 
 // Ids arrive as numbers from the server and as text from the address bar.
 const isSelected = (id, value) => String(id) === String(value ?? "");
+const claimLabel = (status) => `car_registry.claim.${status}`;
 const columnLabel = (key) => `car_registry.columns.${key}`;
 
 <template>
@@ -157,6 +158,17 @@ const columnLabel = (key) => `car_registry.columns.${key}`;
                   </a>
                 {{else}}
                   <span>{{car.username}}</span>
+                {{/if}}
+                {{#if car.can_claim}}
+                  <DButton
+                    @translatedLabel={{i18n "car_registry.claim.button"}}
+                    @action={{fn @controller.openClaimModal car}}
+                    class="btn-link car-registry-claim"
+                  />
+                {{else if car.claim_status}}
+                  <span class="car-registry-claim-status">
+                    {{i18n (claimLabel car.claim_status)}}
+                  </span>
                 {{/if}}
               </td>
               <td
