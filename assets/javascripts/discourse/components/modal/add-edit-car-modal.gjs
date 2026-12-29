@@ -59,7 +59,7 @@ export default class AddEditCarModal extends Component {
           <div class="control-group">
             <label>{{i18n "car_registry.modal.model_label"}}</label>
             <select class="form-control" {{on "change" this.updateModelId}}>
-              <option value="" selected={{isSelected "" this.modelId}}>{{i18n "car_registry.modal.choose_model"}}</option>
+              <option value="" selected={{isSelected "" this.modelId}}>{{i18n "car_registry.modal.no_model"}}</option>
               {{#each this.models as |model|}}
                 <option value={{model.id}} selected={{isSelected model.id this.modelId}}>{{model.name}}</option>
               {{/each}}
@@ -69,7 +69,7 @@ export default class AddEditCarModal extends Component {
           <div class="control-group">
             <label>{{i18n "car_registry.modal.location_label"}}</label>
             <select class="form-control" {{on "change" this.updateLocationId}}>
-              <option value="" selected={{isSelected "" this.locationId}}>{{i18n "car_registry.modal.choose_location"}}</option>
+              <option value="" selected={{isSelected "" this.locationId}}>{{i18n "car_registry.modal.no_location"}}</option>
               {{#each this.locations as |location|}}
                 <option value={{location.id}} selected={{isSelected location.id this.locationId}}>{{location.name}}</option>
               {{/each}}
