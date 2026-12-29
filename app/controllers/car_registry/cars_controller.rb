@@ -4,6 +4,25 @@ module ::CarRegistry
   class CarsController < ::ApplicationController
     requires_plugin ::CarRegistry::PLUGIN_NAME
 
+    # Each sort is a list of SQL expressions. A NULL always sorts last, so values
+    # that mean "not known" (blank, plaque 0, member "unknown") are made NULL.
+    # The keys match SORT_KEYS in the cars Ember controller.
+    SORTS = {
+      "user" => ["NULLIF(NULLIF(LOWER(TRIM(car_registry_entries.username)), ''), 'unknown')"],
+      "model" => ["LOWER(car_models.name)"],
+      "colour" => ["NULLIF(LOWER(TRIM(car_registry_entries.colour)), '')"],
+      "trim" => ["NULLIF(LOWER(TRIM(car_registry_entries.trim)), '')"],
+      "location" => ["LOWER(car_locations.name)"],
+      # Plaques are stored as text, so sort on the number inside: 9 before 10.
+      "plaque" => [
+        "NULLIF(SUBSTRING(car_registry_entries.plaque_number FROM '[0-9]+')::numeric, 0)",
+        "NULLIF(LOWER(TRIM(car_registry_entries.plaque_number)), '')",
+      ],
+      "reg_number" => ["NULLIF(LOWER(TRIM(car_registry_entries.reg_number)), '')"],
+      "reg_date" => ["car_registry_entries.car_reg_date"],
+      "forum_name" => ["NULLIF(LOWER(TRIM(car_registry_entries.forum_name)), '')"],
+    }.freeze
+
     skip_before_action :check_xhr, only: %i[index meta]
     before_action :ensure_car_registry_enabled
     before_action :ensure_logged_in, only: %i[create update destroy]
@@ -22,29 +41,37 @@ module ::CarRegistry
           page = [params[:page].to_i, 1].max
           page = total_pages if page > total_pages
 
-          entries = entries.order(updated_at: :desc)
-                           .offset((page - 1) * per_page)
-                           .limit(per_page)
+          entries = apply_sort(entries).offset((page - 1) * per_page).limit(per_page)
 
           render json: {
-            cars: serialize_data(entries, ::CarRegistry::CarRegistryEntrySerializer),
-            meta: {
-              total: total_count,
-              total_pages: total_pages,
-              page: page,
-              per_page: per_page,
-            },
-          }
+                   cars: serialize_data(entries, ::CarRegistry::CarRegistryEntrySerializer),
+                   meta: {
+                     total: total_count,
+                     total_pages: total_pages,
+                     page: page,
+                     per_page: per_page,
+                   },
+                 }
         end
       end
     end
 
     def meta
       render json: {
-        models: serialize_data(::CarRegistry::CarModel.all, ::CarRegistry::CarModelSerializer),
-        locations: serialize_data(::CarRegistry::CarLocation.all, ::CarRegistry::CarLocationSerializer),
-        colours: ::CarRegistry::CarRegistryEntry.where.not(colour: [nil, ""]).distinct.order(:colour).pluck(:colour),
-      }
+               models:
+                 serialize_data(::CarRegistry::CarModel.all, ::CarRegistry::CarModelSerializer),
+               locations:
+                 serialize_data(
+                   ::CarRegistry::CarLocation.all,
+                   ::CarRegistry::CarLocationSerializer,
+                 ),
+               colours:
+                 ::CarRegistry::CarRegistryEntry
+                   .where.not(colour: [nil, ""])
+                   .distinct
+                   .order(:colour)
+                   .pluck(:colour),
+             }
     end
 
     def create
@@ -110,13 +137,25 @@ module ::CarRegistry
 
       if params[:q].present?
         query = "%#{::ActiveRecord::Base.sanitize_sql_like(params[:q].to_s.downcase)}%"
-        relation = relation.where(
-          "LOWER(username) LIKE :q OR LOWER(reg_number) LIKE :q OR LOWER(plaque_number) LIKE :q OR LOWER(forum_name) LIKE :q OR LOWER(unique_information) LIKE :q",
-          q: query,
-        )
+        relation =
+          relation.where(
+            "LOWER(username) LIKE :q OR LOWER(reg_number) LIKE :q OR LOWER(plaque_number) LIKE :q OR LOWER(forum_name) LIKE :q OR LOWER(unique_information) LIKE :q",
+            q: query,
+          )
       end
 
       relation
+    end
+
+    def apply_sort(relation)
+      expressions = SORTS[params[:sort].to_s]
+      return relation.order(updated_at: :desc, id: :desc) if expressions.blank?
+
+      direction = params[:dir].to_s == "desc" ? "DESC" : "ASC"
+      order = expressions.map { |sql| "#{sql} #{direction} NULLS LAST" }.join(", ")
+
+      # The id keeps rows with equal values from moving between pages.
+      relation.left_joins(:car_model, :car_location).order(Arel.sql(order)).order(id: :asc)
     end
 
     def car_params

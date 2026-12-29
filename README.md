@@ -7,6 +7,8 @@ Native vehicle registry for TurboRenault's Discourse forum.
 - Public car directory at `/cars`
 - Search by username, registration, plaque/build number, project name and notes
 - Filter by model and location
+- Sort by any column heading; click again to reverse it. Blank values always come last
+- Entries show as cards with a sort menu on phones and other narrow screens
 - Registered members can add vehicles when `car_registry_allow_all_users_to_add` is enabled
 - Owners and administrators can edit/remove entries
 - Model/location administration APIs under `/admin/car_models` and `/admin/car_locations`

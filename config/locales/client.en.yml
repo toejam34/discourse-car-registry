@@ -6,11 +6,23 @@ en:
       edit_button: "Edit Vehicle"
       no_results: "No vehicles found matching your criteria."
       pagination: "Page {{current}} of {{total}}"
+      previous_page: "Previous page"
+      next_page: "Next page"
+      results:
+        one: "%{total} vehicle"
+        other: "%{total} vehicles"
+      sort:
+        label: "Sort by"
+        recent: "Sort: recently updated"
+        by: "Sort: %{column}"
+        ascending: "Lowest or A first"
+        descending: "Highest or Z first"
       filters:
         all_models: "All Models"
         all_locations: "All Locations"
-        search_placeholder: "Search by username, reg #, plaque, notes..."
-        reset: "Reset Filters"
+        search_placeholder: "Search member, reg, plaque or notes"
+        search_label: "Search the car registry"
+        reset: "Clear all"
       columns:
         user: "Member"
         model: "Model"

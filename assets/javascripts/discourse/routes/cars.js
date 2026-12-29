@@ -1,5 +1,4 @@
 import Route from "@ember/routing/route";
-import { service } from "@ember/service";
 import { ajax } from "discourse/lib/ajax";
 
 export default class CarsRoute extends Route {
@@ -7,6 +6,8 @@ export default class CarsRoute extends Route {
     q: { refreshModel: true },
     model_id: { refreshModel: true },
     location_id: { refreshModel: true },
+    sort: { refreshModel: true },
+    dir: { refreshModel: true },
     page: { refreshModel: true },
   };
 
@@ -16,6 +17,8 @@ export default class CarsRoute extends Route {
       q: params.q || undefined,
       model_id: params.model_id || undefined,
       location_id: params.location_id || undefined,
+      sort: params.sort || undefined,
+      dir: params.sort && params.dir === "desc" ? "desc" : undefined,
       page,
     };
 
@@ -33,5 +36,10 @@ export default class CarsRoute extends Route {
         colours: meta.colours || [],
       },
     };
+  }
+
+  setupController(controller, model) {
+    super.setupController(controller, model);
+    controller.syncSearchBox();
   }
 }
