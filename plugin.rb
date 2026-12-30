@@ -2,7 +2,7 @@
 
 # name: discourse-car-registry
 # about: A native vehicle and car registry directory for TurboRenault
-# version: 0.7.0
+# version: 0.7.1
 # authors: Andy
 # url: https://github.com/toejam34/discourse-car-registry
 
@@ -52,7 +52,6 @@ Discourse::Application.routes.append do
   scope "/admin/car-registry/choices", constraints: AdminConstraint.new do
     get "/" => "car_registry/admin/choices#index"
     post "/:kind" => "car_registry/admin/choices#create"
-    put "/:kind/order" => "car_registry/admin/choices#reorder"
     put "/:kind/:id" => "car_registry/admin/choices#update"
     delete "/:kind/:id" => "car_registry/admin/choices#destroy"
   end
@@ -60,6 +59,7 @@ end
 
 after_initialize do
   require_relative "lib/car_registry/old_register"
+  require_relative "app/models/alphabetical_choice"
   require_relative "app/models/car_model"
   require_relative "app/models/car_location"
   require_relative "app/models/car_colour"

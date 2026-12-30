@@ -18,26 +18,12 @@ module ::CarRegistry
 
       def create
         choice = list.new(name: params.require(:name))
-        choice.position = list.unscoped.maximum(:position).to_i + 1 if ordered?
         finish(choice.save, choice)
       end
 
       def update
         choice = list.find(params[:id])
         finish(choice.update(params.permit(:name, :retired)), choice)
-      end
-
-      # Takes every id in the list, in its new order.
-      def reorder
-        raise Discourse::InvalidParameters.new(:ids) if !ordered?
-
-        ids = Array(params.require(:ids)).map(&:to_i)
-        raise Discourse::InvalidParameters.new(:ids) if ids.sort != list.unscoped.pluck(:id).sort
-
-        list.transaction do
-          ids.each.with_index(1) { |id, i| list.unscoped.where(id: id).update_all(position: i) }
-        end
-        render json: { choices: choices(params[:kind]) }
       end
 
       def destroy
@@ -49,10 +35,6 @@ module ::CarRegistry
 
       def list
         @list ||= LISTS.fetch(params[:kind]) { raise Discourse::NotFound }.constantize
-      end
-
-      def ordered?
-        list.column_names.include?("position")
       end
 
       def finish(saved, choice)

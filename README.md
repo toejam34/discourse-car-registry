@@ -19,7 +19,7 @@ Native vehicle registry for TurboRenault's Discourse forum.
 - Owners can add when they bought and sold the car, and can hide their details from other members
 - Admins can fill in plaque types, owner order and hidden details from an export of the old register. The file is private: it's read once, never stored, and must not be added to this repository
 - Members' cars are listed on their forum profile
-- Administrators can add, rename, reorder and retire the models, colours and locations on offer, under Admin > Plugins > Car Registry > Lists. One that cars use can't be deleted, only retired
+- Administrators can add, rename and retire the models, colours and locations on offer, under Admin > Plugins > Car Registry > Lists. One that cars use can't be deleted, only retired
 - Light/dark theme-friendly styling
 
 ## Install from GitHub
