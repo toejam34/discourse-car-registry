@@ -37,10 +37,10 @@ RSpec.describe CarRegistry::Admin::ChoicesController do
       expect(response.status).to eq(200)
     end
 
-    it "adds to the end of each list and refuses blanks and repeats" do
+    it "adds to each list in order and refuses blanks and repeats" do
       %w[models locations].each do |kind|
         %w[Zeta Alpha].each { |name| post "#{url}/#{kind}.json", params: { name: name } }
-        expect(names.last(2)).to eq(%w[Zeta Alpha])
+        expect(names).to eq(%w[Alpha Zeta])
 
         post "#{url}/#{kind}.json", params: { name: " alpha " }
         expect(response.status).to eq(422)
@@ -113,16 +113,18 @@ RSpec.describe CarRegistry::Admin::ChoicesController do
       end
     end
 
-    it "saves a new order, and only a complete one" do
-      ids = %w[A B C].map { |name| CarRegistry::CarModel.create!(name: name).id }
+    it "keeps models in alphabetical order as they're added and renamed" do
+      ["Clio V6", "19", "alpine GTA", "5 GT Turbo", "Megane 225", "Megane 3"].each do |name|
+        post "#{url}/models.json", params: { name: name }
+      end
+      expect(names).to eq(["5 GT Turbo", "19", "alpine GTA", "Clio V6", "Megane 3", "Megane 225"])
 
-      put "#{url}/models/order.json", params: { ids: ids.reverse }
-      expect(names).to eq(%w[C B A])
-      put "#{url}/models/order.json", params: { ids: ids.first(2) }
-      expect(response.status).to eq(400)
-      put "#{url}/colours/order.json", params: { ids: ids }
-      expect(response.status).to eq(400)
-      expect(CarRegistry::CarModel.pluck(:name)).to eq(%w[C B A])
+      put "#{url}/models/#{CarRegistry::CarModel.find_by(name: "19").id}.json",
+          params: {
+            name: "Renault 19",
+          }
+      expect(names.last).to eq("Renault 19")
+      expect(CarRegistry::CarModel.pluck(:name)).to eq(names)
     end
 
     it "counts the cars using each choice and ignores unknown lists" do

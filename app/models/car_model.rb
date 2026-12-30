@@ -2,6 +2,8 @@
 
 module ::CarRegistry
   class CarModel < ::ActiveRecord::Base
+    include AlphabeticalChoice
+
     self.table_name = "car_models"
 
     has_many :car_registry_entries,

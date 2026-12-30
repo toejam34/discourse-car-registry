@@ -22,12 +22,9 @@ export default class CarRegistryChoices extends Component {
   label = (key) => i18n(`car_registry.choices.${key}`);
 
   get rows() {
-    const last = this.choices.length - 1;
-    return this.choices.map((choice, index) => ({
+    return this.choices.map((choice) => ({
       ...choice,
       isEditing: choice.id === this.editingId,
-      isFirst: this.isSaving || index === 0,
-      isLast: this.isSaving || index === last,
     }));
   }
 
@@ -96,14 +93,6 @@ export default class CarRegistryChoices extends Component {
   @action
   toggleRetired(choice) {
     return this.send("PUT", choice.id, { retired: !choice.retired });
-  }
-
-  @action
-  move(choice, step) {
-    const ids = this.choices.map((c) => c.id);
-    const from = ids.indexOf(choice.id);
-    ids.splice(from + step, 0, ...ids.splice(from, 1));
-    return this.send("PUT", "order", { ids });
   }
 
   @action
@@ -180,28 +169,6 @@ export default class CarRegistryChoices extends Component {
                 {{i18n "car_registry.choices.cars" count=choice.cars}}
               </span>
               <span class="car-registry-choices__buttons">
-                {{#if @ordered}}
-                  <DButton
-                    class="btn-flat btn-small"
-                    @action={{fn this.move choice -1}}
-                    @disabled={{choice.isFirst}}
-                    @icon="arrow-up"
-                    @translatedTitle={{i18n
-                      "car_registry.choices.move_up"
-                      name=choice.name
-                    }}
-                  />
-                  <DButton
-                    class="btn-flat btn-small"
-                    @action={{fn this.move choice 1}}
-                    @disabled={{choice.isLast}}
-                    @icon="arrow-down"
-                    @translatedTitle={{i18n
-                      "car_registry.choices.move_down"
-                      name=choice.name
-                    }}
-                  />
-                {{/if}}
                 <DButton
                   class="btn-default btn-small"
                   @action={{fn this.startEditing choice}}

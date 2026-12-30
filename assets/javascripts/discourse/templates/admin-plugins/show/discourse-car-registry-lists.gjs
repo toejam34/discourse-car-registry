@@ -14,8 +14,8 @@ export default <template>
       @descriptionLabel={{i18n "car_registry.choices.description"}}
       @titleLabel={{i18n "car_registry.choices.title"}}
     />
-    <CarRegistryChoices @choices={{@model.models}} @kind="models" @ordered={{true}} />
+    <CarRegistryChoices @choices={{@model.models}} @kind="models" />
     <CarRegistryChoices @choices={{@model.colours}} @kind="colours" />
-    <CarRegistryChoices @choices={{@model.locations}} @kind="locations" @ordered={{true}} />
+    <CarRegistryChoices @choices={{@model.locations}} @kind="locations" />
   </div>
 </template>
