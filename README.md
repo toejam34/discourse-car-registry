@@ -13,7 +13,7 @@ Native vehicle registry for TurboRenault's Discourse forum.
 - Owners and administrators can edit/remove entries
 - Members can claim an entry with no owner ("This is my car"); admins approve or reject claims at `/review`
 - Plaques are marked UK or non-UK, because each had its own numbers
-- Each car is listed once, under its latest owner, with earlier owners in its history
+- Each car is listed once, under its latest owner, with everyone who has had it in a history timeline timeline
 - Adding a car with a plaque that's already listed asks whether you're its new owner
 - Owners can add when they bought and sold the car, and can hide their details from other members
 - Admins can fill in plaque types, owner order and hidden details from an export of the old register. The file is private: it's read once, never stored, and must not be added to this repository

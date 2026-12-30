@@ -31,14 +31,18 @@ en:
         uk: "UK"
         non_uk: "Non-UK"
       owners:
-        title: "Previous owners, latest first"
-        previous:
-          one: "%{count} previous owner"
-          other: "%{count} previous owners"
         hidden: "Owner's details hidden"
         hidden_from_others: "Hidden from other members"
         from: "From %{date}"
         sold: "Sold %{date}"
+      history:
+        button:
+          one: "%{count} owner"
+          other: "%{count} owners"
+        title: "Car history"
+        latest: "Latest owner"
+        earlier: "Earlier owner"
+        earliest: "Earliest owner on record"
       same_car:
         title: "Is this the same car?"
         explain: "This plaque is already in the registry. If you now own the car, you'll be listed as its latest owner and everyone before you stays in its history."

@@ -5,6 +5,7 @@ import { cancel } from "@ember/runloop";
 import { service } from "@ember/service";
 import discourseDebounce from "discourse/lib/debounce";
 import AddEditCarModal from "../components/modal/add-edit-car-modal";
+import CarHistoryModal from "../components/modal/car-history-modal";
 import ClaimCarModal from "../components/modal/claim-car-modal";
 import OldRegisterModal from "../components/modal/old-register-modal";
 
@@ -33,8 +34,6 @@ export default class CarsController extends Controller {
   @tracked sort = "";
   @tracked dir = "asc";
   @tracked searchValue = "";
-  // Ids of the cars whose previous owners are showing.
-  @tracked openHistories = {};
 
   queryParams = ["q", "page", "model_id", "location_id", "sort", "dir"];
   sortKeys = SORT_KEYS;
@@ -159,11 +158,10 @@ export default class CarsController extends Controller {
   }
 
   @action
-  toggleHistory({ id }) {
-    this.openHistories = {
-      ...this.openHistories,
-      [id]: !this.openHistories[id],
-    };
+  openHistoryModal(car) {
+    this.modal.show(CarHistoryModal, {
+      model: { car, onClaim: this.openClaimModal, onEdit: this.openEditModal },
+    });
   }
 
   @action
