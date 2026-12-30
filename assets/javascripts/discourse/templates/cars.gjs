@@ -8,8 +8,7 @@ import CarRegistrySortHeader from "../components/car-registry-sort-header";
 
 // Ids arrive as numbers from the server and as text from the address bar.
 const isSelected = (id, value) => String(id) === String(value ?? "");
-const isOpen = (histories, car) => Boolean(histories[car.id]);
-const historyId = (car) => `car-registry-history-${car.id}`;
+const ownerCount = (car) => car.previous_owners.length + 1;
 const plaqueType = (car) => `car_registry.plaque_types.${car.plaque_type}`;
 const columnLabel = (key) => `car_registry.columns.${key}`;
 
@@ -169,18 +168,13 @@ const columnLabel = (key) => `car_registry.columns.${key}`;
                 {{#if car.previous_owners.length}}
                   <DButton
                     @translatedLabel={{i18n
-                      "car_registry.owners.previous"
-                      count=car.previous_owners.length
+                      "car_registry.history.button"
+                      count=(ownerCount car)
                     }}
-                    @icon={{if
-                      (isOpen @controller.openHistories car)
-                      "chevron-up"
-                      "chevron-down"
-                    }}
-                    @action={{fn @controller.toggleHistory car}}
-                    @ariaExpanded={{isOpen @controller.openHistories car}}
-                    @ariaControls={{historyId car}}
-                    class="btn-flat btn-small car-registry-history-toggle"
+                    @translatedTitle={{i18n "car_registry.history.title"}}
+                    @icon="clock-rotate-left"
+                    @action={{fn @controller.openHistoryModal car}}
+                    class="btn-default btn-small car-registry-history-button"
                   />
                 {{/if}}
               </td>
@@ -238,42 +232,6 @@ const columnLabel = (key) => `car_registry.columns.${key}`;
                 {{/if}}
               </td>
             </tr>
-            {{#if (isOpen @controller.openHistories car)}}
-              <tr class="car-registry-history">
-                <td class="history-col" id={{historyId car}} colspan="11">
-                  <h2>{{i18n "car_registry.owners.title"}}</h2>
-                  <ol>
-                    {{#each car.previous_owners as |owner|}}
-                      <li>
-                        <div class="car-registry-owner">
-                          <CarOwner
-                            @car={{owner}}
-                            @isPrevious={{true}}
-                            @onClaim={{@controller.openClaimModal}}
-                          />
-                          {{#if owner.can_edit}}
-                            <DButton
-                              @icon="pencil"
-                              @translatedTitle={{i18n "car_registry.edit_button"}}
-                              @action={{fn @controller.openEditModal owner}}
-                              class="btn-default btn-small"
-                            />
-                          {{/if}}
-                        </div>
-                        {{#if owner.reg_number}}
-                          <span class="car-registry-owner-reg">
-                            {{owner.reg_number}}
-                          </span>
-                        {{/if}}
-                        {{#if owner.unique_information}}
-                          <p>{{owner.unique_information}}</p>
-                        {{/if}}
-                      </li>
-                    {{/each}}
-                  </ol>
-                </td>
-              </tr>
-            {{/if}}
           {{else}}
             <tr>
               <td colspan="11" class="car-registry-empty">

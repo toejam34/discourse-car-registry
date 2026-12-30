@@ -230,31 +230,6 @@
     }
   }
 
-  .car-registry-claim,
-  .car-registry-claim-status {
-    display: block;
-    padding: 0.15rem 0 0;
-    font-size: 0.8rem;
-    font-weight: 400;
-  }
-
-  .car-registry-claim-status {
-    color: var(--primary-medium);
-  }
-
-  .car-registry-dates {
-    display: block;
-    font-size: 0.8rem;
-    font-weight: 400;
-    color: var(--primary-high);
-  }
-
-  .car-registry-hidden-owner {
-    font-weight: 400;
-    font-style: italic;
-    color: var(--primary-medium);
-  }
-
   .car-registry-plaque-type {
     font-size: 0.8rem;
     font-weight: 400;
@@ -262,61 +237,11 @@
     color: var(--primary-high);
   }
 
-  .car-registry-history-toggle {
-    padding: 0.25rem 0;
+  .car-registry-history-button {
+    margin-top: 0.35rem;
     font-size: 0.8rem;
     font-weight: 400;
     white-space: nowrap;
-  }
-
-  .history-col {
-    h2 {
-      margin: 0 0 0.5rem;
-      font-size: 0.9rem;
-    }
-
-    ol {
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-
-    li {
-      padding: 0.6rem 0;
-      border-top: 1px solid light-dark(rgba(0, 0, 0, 0.09), rgba(255, 255, 255, 0.1));
-    }
-
-    p {
-      margin: 0.25rem 0 0;
-      white-space: pre-line;
-      overflow-wrap: anywhere;
-    }
-  }
-
-  .car-registry-owner {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.25rem 0.75rem;
-    font-weight: 600;
-
-    a {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    img {
-      border-radius: 50%;
-    }
-
-    > .btn-default {
-      margin-left: auto;
-    }
-  }
-
-  .car-registry-owner-reg {
-    color: var(--primary-high);
   }
 
   .car-registry-empty {
@@ -377,7 +302,6 @@
         tbody {
           display: grid;
           grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
-          grid-auto-flow: dense;
           gap: 0.75rem;
           border: 0;
 
@@ -394,13 +318,6 @@
             &:nth-child(n) {
               background-color: light-dark(#fff, rgba(255, 255, 255, 0.04));
             }
-          }
-
-          // Previous owners sit directly under their car's card.
-          tr.car-registry-history {
-            grid-column: 1 / -1;
-            display: block;
-            margin-top: -0.5rem;
           }
 
           tr td {
@@ -464,6 +381,144 @@
       }
     }
   }
+}
+
+// An entry's owner, in the list and in the history window.
+.car-registry-container,
+.car-history {
+  .car-registry-claim,
+  .car-registry-claim-status {
+    display: block;
+    padding: 0.15rem 0 0;
+    font-size: 0.8rem;
+    font-weight: 400;
+  }
+
+  .car-registry-claim-status {
+    color: var(--primary-medium);
+  }
+
+  .car-registry-dates {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: var(--primary-high);
+  }
+
+  .car-registry-hidden-owner {
+    font-weight: 400;
+    font-style: italic;
+    color: var(--primary-medium);
+  }
+}
+
+// One car's owners as a timeline, latest at the top.
+.car-history {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &__owner {
+    position: relative;
+    padding: 0 0 1.5rem 1.75rem;
+
+    // The line down to the next owner
+    &::before {
+      content: "";
+      position: absolute;
+      top: 0.6rem;
+      bottom: -0.6rem;
+      left: 6px;
+      width: 2px;
+      background: var(--primary-low-mid);
+    }
+
+    // The dot
+    &::after {
+      content: "";
+      box-sizing: border-box;
+      position: absolute;
+      top: 0.25rem;
+      left: 0;
+      width: 14px;
+      height: 14px;
+      background: var(--secondary);
+      border: 2px solid var(--primary-medium);
+      border-radius: 50%;
+    }
+
+    &:last-child {
+      padding-bottom: 0;
+
+      &::before {
+        content: none;
+      }
+    }
+
+    &.is-latest::after {
+      background: var(--tertiary);
+      border-color: var(--tertiary);
+    }
+
+    &.is-unknown .car-registry-owner {
+      font-weight: 400;
+      color: var(--primary-high);
+    }
+
+    p {
+      margin: 0.4rem 0 0;
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &__label {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--primary-high);
+
+    .is-latest & {
+      color: var(--tertiary);
+    }
+  }
+
+  &__reg {
+    display: inline-block;
+    margin-top: 0.35rem;
+    padding: 0.1rem 0.5rem;
+    font-weight: 700;
+    border: 1px solid var(--primary-low-mid);
+    border-radius: 4px;
+  }
+
+  .car-registry-owner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.1rem 0.75rem;
+    min-height: 32px;
+    font-size: 1.05rem;
+    font-weight: 700;
+
+    a {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    img {
+      border-radius: 50%;
+    }
+
+    > .btn-default {
+      margin-left: auto;
+    }
+  }
+}
+
+.car-history-modal .d-modal__container {
+  width: 100%;
+  max-width: 600px;
 }
 
 .add-edit-car-modal .control-group {
