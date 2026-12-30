@@ -11,6 +11,7 @@ Native vehicle registry for TurboRenault's Discourse forum.
 - Entries show as cards with a sort menu on phones and other narrow screens
 - Registered members can add vehicles when `car_registry_allow_all_users_to_add` is enabled
 - Owners and administrators can edit/remove entries
+- Administrators can add a car for any member, and change which member a car belongs to
 - Members can claim an entry with no owner ("This is my car"); admins approve or reject claims at `/review`
 - Plaques are marked UK or non-UK, because each had its own numbers
 - Each car is listed once, under its latest owner, with everyone who has had it in a history timeline
@@ -18,7 +19,7 @@ Native vehicle registry for TurboRenault's Discourse forum.
 - Owners can add when they bought and sold the car, and can hide their details from other members
 - Admins can fill in plaque types, owner order and hidden details from an export of the old register. The file is private: it's read once, never stored, and must not be added to this repository
 - Members' cars are listed on their forum profile
-- Model/location administration APIs under `/admin/car_models` and `/admin/car_locations`
+- Administrators can add, rename, reorder and retire the models, colours and locations on offer, under Admin > Plugins > Car Registry > Lists. One that cars use can't be deleted, only retired
 - Light/dark theme-friendly styling
 
 ## Install from GitHub

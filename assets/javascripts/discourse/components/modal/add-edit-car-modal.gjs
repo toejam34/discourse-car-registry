@@ -1,7 +1,8 @@
-import { fn } from "@ember/helper";
+import { fn, hash } from "@ember/helper";
 import { on } from "@ember/modifier";
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
+import { service } from "@ember/service";
 import { tracked } from "@glimmer/tracking";
 import DButton from "discourse/components/d-button";
 import DModal from "discourse/components/d-modal";
@@ -9,12 +10,20 @@ import DModalCancel from "discourse/components/d-modal-cancel";
 import i18n from "discourse/helpers/i18n";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import UserChooser from "discourse/select-kit/components/user-chooser";
 import { carSummary } from "../../lib/car-summary";
 
 // Ids can be numbers or text depending on whether they were just picked.
 const isSelected = (id, value) => String(id) === String(value ?? "");
 
 export default class AddEditCarModal extends Component {
+  @service currentUser;
+
+  // Empty when the car isn't linked to a member. Only admins can change it.
+  @tracked member = this.args.model?.car?.user_id
+    ? [this.args.model.car.username]
+    : [];
+  memberChanged = false;
   @tracked modelId = this.args.model?.car?.model_id ?? "";
   @tracked locationId = this.args.model?.car?.location_id ?? "";
   @tracked colour = this.args.model?.car?.colour ?? "";
@@ -37,6 +46,16 @@ export default class AddEditCarModal extends Component {
     return Boolean(this.args.model?.car?.id);
   }
 
+  get memberHelp() {
+    const car = this.args.model?.car;
+    if (!this.isEditing) {
+      return i18n("car_registry.modal.member_help_new");
+    }
+    return this.member.length
+      ? i18n("car_registry.modal.member_help_edit")
+      : i18n("car_registry.modal.member_help_unlinked", { name: car.username });
+  }
+
   get titleKey() {
     if (this.sameCars) {
       return "car_registry.same_car.title";
@@ -47,11 +66,18 @@ export default class AddEditCarModal extends Component {
   }
 
   get models() {
-    return this.args.model?.meta?.models || [];
+    return this.offered("models", this.args.model?.car?.model_id);
   }
 
   get locations() {
-    return this.args.model?.meta?.locations || [];
+    return this.offered("locations", this.args.model?.car?.location_id);
+  }
+
+  // Retired choices are left out, except the one this car already has.
+  offered(list, current) {
+    return (this.args.model?.meta?.[list] || []).filter(
+      (choice) => !choice.retired || choice.id === current
+    );
   }
 
   get colours() {
@@ -93,6 +119,18 @@ export default class AddEditCarModal extends Component {
           </ul>
         {{else}}
         <div class="form-horizontal">
+          {{#if this.currentUser.admin}}
+            <div class="control-group car-registry-member">
+              <label>{{i18n "car_registry.modal.member_label"}}</label>
+              <UserChooser
+                @value={{this.member}}
+                @onChange={{this.updateMember}}
+                @options={{hash maximum=1 excludeCurrentUser=false}}
+              />
+              <p class="car-registry-help">{{this.memberHelp}}</p>
+            </div>
+          {{/if}}
+
           <div class="control-group">
             <label>{{i18n "car_registry.modal.model_label"}}</label>
             <select class="form-control" {{on "change" this.updateModelId}}>
@@ -176,9 +214,9 @@ export default class AddEditCarModal extends Component {
           <div class="control-group">
             <label class="checkbox-label">
               <input type="checkbox" checked={{this.detailsHidden}} {{on "change" this.updateDetailsHidden}} />
-              {{i18n "car_registry.modal.hide_label"}}
+              {{if this.currentUser.admin (i18n "car_registry.modal.hide_label_admin") (i18n "car_registry.modal.hide_label")}}
             </label>
-            <p class="car-registry-help">{{i18n "car_registry.modal.hide_help"}}</p>
+            <p class="car-registry-help">{{if this.currentUser.admin (i18n "car_registry.modal.hide_help_admin") (i18n "car_registry.modal.hide_help")}}</p>
           </div>
         </div>
         {{/if}}
@@ -219,6 +257,11 @@ export default class AddEditCarModal extends Component {
   </template>
 
   @action
+  updateMember(usernames) {
+    this.member = usernames;
+    this.memberChanged = true;
+  }
+  @action
   updateModelId(event) { this.modelId = event.target.value; }
   @action
   updateLocationId(event) { this.locationId = event.target.value; }
@@ -248,6 +291,7 @@ export default class AddEditCarModal extends Component {
   buildPayload(extra) {
     return {
       ...extra,
+      ...(this.memberChanged ? { member: this.member[0] ?? "" } : {}),
       car: {
         model_id: this.modelId || null,
         location_id: this.locationId || null,

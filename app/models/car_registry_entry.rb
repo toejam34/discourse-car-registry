@@ -58,6 +58,12 @@ module ::CarRegistry
       self.username = user.username if user.present?
     end
 
+    # Without a member the entry keeps the name it's listed under.
+    def assign_owner(member)
+      self.user = member
+      self.username = member.username if member
+    end
+
     def details_visible_to?(viewer)
       !details_hidden || viewer&.admin? || (user_id.present? && user_id == viewer&.id)
     end
@@ -125,15 +131,8 @@ module ::CarRegistry
       self.colour = colour.to_s.squish
       return if colour.blank?
 
-      existing =
-        self
-          .class
-          .where("LOWER(colour) = ?", colour.downcase)
-          .where.not(id: id)
-          .group(:colour)
-          .order(Arel.sql("COUNT(*) DESC, colour"))
-          .pick(:colour)
-      self.colour = existing if existing
+      existing = ::CarRegistry::CarColour.named(colour)
+      existing ? self.colour = existing.name : ::CarRegistry::CarColour.remember(colour)
     end
 
     def remove_claims_from_review
