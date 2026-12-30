@@ -76,27 +76,20 @@ module ::CarRegistry
                    ::CarRegistry::CarLocation.all,
                    ::CarRegistry::CarLocationSerializer,
                  ),
-               colours:
-                 ::CarRegistry::CarRegistryEntry
-                   .where.not(colour: [nil, ""])
-                   .distinct
-                   .order(:colour)
-                   .pluck(:colour),
-               can_use_old_register:
-                 current_user&.admin? && !::CarRegistry::OldRegister.applied?,
+               colours: ::CarRegistry::CarColour.where(retired: false).pluck(:name),
+               can_use_old_register: current_user&.admin? && !::CarRegistry::OldRegister.applied?,
              }
     end
 
     def create
       entry = ::CarRegistry::CarRegistryEntry.new(car_params)
-      entry.user = current_user
-      entry.username = current_user.username
+      entry.assign_owner(chosen_member || current_user)
 
       same_cars = entry.possible_same_cars.includes(:user, :car_model).order(:id)
 
       if params[:new_owner_of].present?
         previous = same_cars.find(params[:new_owner_of])
-        if previous.owned_by?(current_user)
+        if previous.owned_by?(entry.user)
           return render_json_error(I18n.t("car_registry.errors.already_owner"))
         end
         saved = entry.save_as_new_owner_of(previous)
@@ -109,7 +102,8 @@ module ::CarRegistry
                      serialize_data(
                        same_cars.limit(10),
                        ::CarRegistry::CarRegistryEntrySerializer,
-                       claims: {},
+                       claims: {
+                       },
                      ),
                  }
         )
@@ -128,7 +122,10 @@ module ::CarRegistry
       entry = ::CarRegistry::CarRegistryEntry.find(params[:id])
       raise Discourse::InvalidAccess unless can_edit?(entry)
 
-      if entry.update(car_params)
+      entry.assign_attributes(car_params)
+      entry.assign_owner(chosen_member) if choosing_member?
+
+      if entry.save
         render_serialized(entry, ::CarRegistry::CarRegistryEntrySerializer)
       else
         render_json_error(entry)
@@ -199,6 +196,18 @@ module ::CarRegistry
           car_registry_search: previous.username,
         }.to_json,
       )
+    end
+
+    # Only admins can say whose car it is. Anyone else's choice is ignored.
+    def choosing_member?
+      current_user.admin? && params.key?(:member)
+    end
+
+    def chosen_member
+      return if !choosing_member? || params[:member].blank?
+
+      ::User.human_users.find_by(username_lower: ::User.normalize_username(params[:member].to_s)) ||
+        raise(Discourse::InvalidParameters.new(I18n.t("car_registry.errors.no_such_member")))
     end
 
     def can_edit?(entry)

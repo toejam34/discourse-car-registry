@@ -2,7 +2,7 @@
 
 module ::CarRegistry
   class CarModelSerializer < ::ApplicationSerializer
-    attributes :id, :name, :position
+    attributes :id, :name, :position, :retired
   end
 end
 

@@ -9,6 +9,8 @@ en:
       has_owner: "This car already belongs to a member."
       already_claimed: "You have already claimed this car."
       already_owner: "This car is already listed as yours."
+      choice_in_use: "Cars are using this, so it can't be deleted. You can retire it instead."
+      no_such_member: "There's no member with that name."
       sold_before_bought: "The sold date is before the date it was owned from."
       old_register_applied: "The old register has already been brought in."
       old_register_invalid: "That file isn't an export of the old register."

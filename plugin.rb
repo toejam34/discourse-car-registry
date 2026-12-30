@@ -2,17 +2,31 @@
 
 # name: discourse-car-registry
 # about: A native vehicle and car registry directory for TurboRenault
-# version: 0.6.1
+# version: 0.7.0
 # authors: Andy
 # url: https://github.com/toejam34/discourse-car-registry
 
 enabled_site_setting :car_registry_enabled
 
+add_admin_route "car_registry.title", "discourse-car-registry", use_new_show_route: true
+
 register_asset "stylesheets/car-registry.scss"
 
-%w[arrow-down arrow-up clock-rotate-left lock magnifying-glass car check pencil sort xmark].each do |icon|
-  register_svg_icon icon
-end
+%w[
+  arrow-down
+  arrow-up
+  box-archive
+  clock-rotate-left
+  lock
+  magnifying-glass
+  car
+  check
+  pencil
+  plus
+  sort
+  trash-can
+  xmark
+].each { |icon| register_svg_icon icon }
 
 module ::CarRegistry
   PLUGIN_NAME = "discourse-car-registry"
@@ -31,13 +45,16 @@ Discourse::Application.routes.append do
   delete "/cars/:id" => "car_registry/cars#destroy"
   post "/cars/:id/claim" => "car_registry/claims#create"
 
-  namespace :admin, constraints: StaffConstraint.new do
-    resources :car_models,
-              only: %i[index create update destroy],
-              controller: "car_registry/admin/models"
-    resources :car_locations,
-              only: %i[index create update destroy],
-              controller: "car_registry/admin/locations"
+  # So the admin page can be opened directly or refreshed.
+  get "/admin/plugins/discourse-car-registry/lists" => "admin/plugins#index",
+      :constraints => AdminConstraint.new
+
+  scope "/admin/car-registry/choices", constraints: AdminConstraint.new do
+    get "/" => "car_registry/admin/choices#index"
+    post "/:kind" => "car_registry/admin/choices#create"
+    put "/:kind/order" => "car_registry/admin/choices#reorder"
+    put "/:kind/:id" => "car_registry/admin/choices#update"
+    delete "/:kind/:id" => "car_registry/admin/choices#destroy"
   end
 end
 
@@ -45,6 +62,7 @@ after_initialize do
   require_relative "lib/car_registry/old_register"
   require_relative "app/models/car_model"
   require_relative "app/models/car_location"
+  require_relative "app/models/car_colour"
   require_relative "app/models/car_registry_entry"
   require_relative "app/models/car_registry_claim"
   require_relative "app/models/reviewable_car_claim"
@@ -55,8 +73,7 @@ after_initialize do
   require_relative "app/controllers/car_registry/cars_controller"
   require_relative "app/controllers/car_registry/claims_controller"
   require_relative "app/controllers/car_registry/old_register_controller"
-  require_relative "app/controllers/car_registry/admin/models_controller"
-  require_relative "app/controllers/car_registry/admin/locations_controller"
+  require_relative "app/controllers/car_registry/admin/choices_controller"
 
   register_reviewable_type ReviewableCarClaim
 
