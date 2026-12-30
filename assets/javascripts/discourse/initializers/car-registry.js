@@ -24,6 +24,7 @@ export default {
 
       api.replaceIcon("notification.car_registry.claim_approved", "car");
       api.replaceIcon("notification.car_registry.claim_rejected", "car");
+      api.replaceIcon("notification.car_registry.new_owner", "car");
 
       // The "custom" type is shared with other plugins, so this only adds a
       // link to our own notifications.

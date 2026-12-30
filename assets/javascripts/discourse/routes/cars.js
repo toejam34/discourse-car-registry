@@ -34,6 +34,7 @@ export default class CarsRoute extends Route {
         models: meta.models || [],
         locations: meta.locations || [],
         colours: meta.colours || [],
+        can_use_old_register: meta.can_use_old_register,
       },
     };
   }

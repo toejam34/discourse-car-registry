@@ -11,6 +11,7 @@ export default class ProfileCars extends Component {
     return cars.map((car) => ({
       summary: carSummary(car),
       name: car.forum_name === car.username ? null : car.forum_name,
+      previous: car.previous,
       url: getURL(`/cars?q=${encodeURIComponent(car.username)}`),
     }));
   }
@@ -27,6 +28,9 @@ export default class ProfileCars extends Component {
             <li>
               <a href={{car.url}}>{{car.summary}}</a>
               {{#if car.name}}<span>{{car.name}}</span>{{/if}}
+              {{#if car.previous}}
+                <span>{{i18n "car_registry.profile_previous"}}</span>
+              {{/if}}
             </li>
           {{/each}}
         </ul>
