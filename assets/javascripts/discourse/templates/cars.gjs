@@ -3,11 +3,14 @@ import { on } from "@ember/modifier";
 import DButton from "discourse/components/d-button";
 import icon from "discourse/ui-kit/helpers/d-icon";
 import i18n from "discourse/helpers/i18n";
+import CarOwner from "../components/car-owner";
 import CarRegistrySortHeader from "../components/car-registry-sort-header";
 
 // Ids arrive as numbers from the server and as text from the address bar.
 const isSelected = (id, value) => String(id) === String(value ?? "");
-const claimLabel = (status) => `car_registry.claim.${status}`;
+const isOpen = (histories, car) => Boolean(histories[car.id]);
+const historyId = (car) => `car-registry-history-${car.id}`;
+const plaqueType = (car) => `car_registry.plaque_types.${car.plaque_type}`;
 const columnLabel = (key) => `car_registry.columns.${key}`;
 
 <template>
@@ -15,6 +18,14 @@ const columnLabel = (key) => `car_registry.columns.${key}`;
     <div class="car-registry-header">
       <h1>{{i18n "car_registry.title"}}</h1>
       <div class="car-registry-actions">
+        {{#if @model.meta.can_use_old_register}}
+          <DButton
+            @translatedLabel={{i18n "car_registry.old_register.title"}}
+            @icon="clock-rotate-left"
+            @action={{@controller.openOldRegisterModal}}
+            class="btn-default"
+          />
+        {{/if}}
         {{#if @controller.currentUser}}
           <DButton
             @translatedLabel={{i18n "car_registry.register_button"}}
@@ -151,24 +162,26 @@ const columnLabel = (key) => `car_registry.columns.${key}`;
           {{#each @model.cars as |car|}}
             <tr>
               <td class="member-col">
-                {{#if car.avatar_url}}
-                  <a href="/u/{{car.username}}">
-                    <img src={{car.avatar_url}} alt="" width="32" height="32" />
-                    <span>{{car.username}}</span>
-                  </a>
-                {{else}}
-                  <span>{{car.username}}</span>
-                {{/if}}
-                {{#if car.can_claim}}
+                <CarOwner
+                  @car={{car}}
+                  @onClaim={{@controller.openClaimModal}}
+                />
+                {{#if car.previous_owners.length}}
                   <DButton
-                    @translatedLabel={{i18n "car_registry.claim.button"}}
-                    @action={{fn @controller.openClaimModal car}}
-                    class="btn-link car-registry-claim"
+                    @translatedLabel={{i18n
+                      "car_registry.owners.previous"
+                      count=car.previous_owners.length
+                    }}
+                    @icon={{if
+                      (isOpen @controller.openHistories car)
+                      "chevron-up"
+                      "chevron-down"
+                    }}
+                    @action={{fn @controller.toggleHistory car}}
+                    @ariaExpanded={{isOpen @controller.openHistories car}}
+                    @ariaControls={{historyId car}}
+                    class="btn-flat btn-small car-registry-history-toggle"
                   />
-                {{else if car.claim_status}}
-                  <span class="car-registry-claim-status">
-                    {{i18n (claimLabel car.claim_status)}}
-                  </span>
                 {{/if}}
               </td>
               <td
@@ -190,7 +203,13 @@ const columnLabel = (key) => `car_registry.columns.${key}`;
               <td
                 class="plaque-col {{unless car.plaque_number 'is-blank'}}"
                 data-label={{i18n "car_registry.columns.plaque"}}
-              >{{car.plaque_number}}</td>
+              >{{car.plaque_number}}
+                {{#if car.plaque_type}}
+                  <span class="car-registry-plaque-type">
+                    {{i18n (plaqueType car)}}
+                  </span>
+                {{/if}}
+              </td>
               <td
                 class="reg-col {{unless car.reg_number 'is-blank'}}"
                 data-label={{i18n "car_registry.columns.reg_number"}}
@@ -219,6 +238,42 @@ const columnLabel = (key) => `car_registry.columns.${key}`;
                 {{/if}}
               </td>
             </tr>
+            {{#if (isOpen @controller.openHistories car)}}
+              <tr class="car-registry-history">
+                <td class="history-col" id={{historyId car}} colspan="11">
+                  <h2>{{i18n "car_registry.owners.title"}}</h2>
+                  <ol>
+                    {{#each car.previous_owners as |owner|}}
+                      <li>
+                        <div class="car-registry-owner">
+                          <CarOwner
+                            @car={{owner}}
+                            @isPrevious={{true}}
+                            @onClaim={{@controller.openClaimModal}}
+                          />
+                          {{#if owner.can_edit}}
+                            <DButton
+                              @icon="pencil"
+                              @translatedTitle={{i18n "car_registry.edit_button"}}
+                              @action={{fn @controller.openEditModal owner}}
+                              class="btn-default btn-small"
+                            />
+                          {{/if}}
+                        </div>
+                        {{#if owner.reg_number}}
+                          <span class="car-registry-owner-reg">
+                            {{owner.reg_number}}
+                          </span>
+                        {{/if}}
+                        {{#if owner.unique_information}}
+                          <p>{{owner.unique_information}}</p>
+                        {{/if}}
+                      </li>
+                    {{/each}}
+                  </ol>
+                </td>
+              </tr>
+            {{/if}}
           {{else}}
             <tr>
               <td colspan="11" class="car-registry-empty">

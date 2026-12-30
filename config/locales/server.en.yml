@@ -8,8 +8,14 @@ en:
     errors:
       has_owner: "This car already belongs to a member."
       already_claimed: "You have already claimed this car."
+      already_owner: "This car is already listed as yours."
+      sold_before_bought: "The sold date is before the date it was owned from."
+      old_register_applied: "The old register has already been brought in."
+      old_register_invalid: "That file isn't an export of the old register."
     notifications:
       claim_approved: "Your claim was approved: %{car}"
+      new_owner: "%{username} is now listed as the owner of %{car}"
+      new_owner_hidden: "A new owner has been listed for %{car}"
       claim_rejected: "Your claim was not approved: %{car}"
     reviewables:
       approve_claim:

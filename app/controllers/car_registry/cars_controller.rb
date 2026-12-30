@@ -17,11 +17,15 @@ module ::CarRegistry
       "plaque" => [
         "NULLIF(SUBSTRING(car_registry_entries.plaque_number FROM '[0-9]+')::numeric, 0)",
         "NULLIF(LOWER(TRIM(car_registry_entries.plaque_number)), '')",
+        "car_registry_entries.plaque_type",
       ],
       "reg_number" => ["NULLIF(LOWER(TRIM(car_registry_entries.reg_number)), '')"],
       "reg_date" => ["car_registry_entries.car_reg_date"],
       "forum_name" => ["NULLIF(LOWER(TRIM(car_registry_entries.forum_name)), '')"],
     }.freeze
+
+    # Sorting or searching on these must not give away a hidden owner's details.
+    PRIVATE_SORTS = %w[user reg_number reg_date forum_name].freeze
 
     skip_before_action :check_xhr, only: %i[index meta]
     before_action :ensure_car_registry_enabled
@@ -33,7 +37,7 @@ module ::CarRegistry
         format.html { render "default/empty" }
         format.json do
           entries = ::CarRegistry::CarRegistryEntry.includes(:user, :car_model, :car_location)
-          entries = apply_filters(entries)
+          entries = apply_filters(entries.latest_owners)
 
           total_count = entries.count
           per_page = (params[:per_page].presence || 50).to_i.clamp(10, 100)
@@ -41,14 +45,16 @@ module ::CarRegistry
           page = [params[:page].to_i, 1].max
           page = total_pages if page > total_pages
 
-          entries = apply_sort(entries).offset((page - 1) * per_page).limit(per_page)
+          entries = apply_sort(entries).offset((page - 1) * per_page).limit(per_page).to_a
+          previous = previous_owners(entries)
 
           render json: {
                    cars:
                      serialize_data(
                        entries,
                        ::CarRegistry::CarRegistryEntrySerializer,
-                       claims: own_claims(entries),
+                       claims: own_claims(entries + previous.values.flatten),
+                       previous_owners: previous,
                      ),
                    meta: {
                      total: total_count,
@@ -76,6 +82,8 @@ module ::CarRegistry
                    .distinct
                    .order(:colour)
                    .pluck(:colour),
+               can_use_old_register:
+                 current_user&.admin? && !::CarRegistry::OldRegister.applied?,
              }
     end
 
@@ -84,7 +92,32 @@ module ::CarRegistry
       entry.user = current_user
       entry.username = current_user.username
 
-      if entry.save
+      same_cars = entry.possible_same_cars.includes(:user, :car_model).order(:id)
+
+      if params[:new_owner_of].present?
+        previous = same_cars.find(params[:new_owner_of])
+        if previous.owned_by?(current_user)
+          return render_json_error(I18n.t("car_registry.errors.already_owner"))
+        end
+        saved = entry.save_as_new_owner_of(previous)
+        tell_previous_owner(previous, entry) if saved
+      elsif params[:different_car].to_s != "true" && same_cars.exists?
+        # Nothing is saved until the member says whether it's the same car.
+        return(
+          render json: {
+                   same_cars:
+                     serialize_data(
+                       same_cars.limit(10),
+                       ::CarRegistry::CarRegistryEntrySerializer,
+                       claims: {},
+                     ),
+                 }
+        )
+      else
+        saved = entry.save
+      end
+
+      if saved
         render_serialized(entry, ::CarRegistry::CarRegistryEntrySerializer)
       else
         render_json_error(entry)
@@ -128,6 +161,46 @@ module ::CarRegistry
         .to_h { |claim| [claim.entry_id, claim.status] }
     end
 
+    # Earlier owners of the listed cars, newest first, by the id of the latest.
+    def previous_owners(entries)
+      by_car = entries.select(&:car_id).index_by(&:car_id)
+      return {} if by_car.empty?
+
+      ::CarRegistry::CarRegistryEntry
+        .includes(:user, :car_model, :car_location)
+        .where(car_id: by_car.keys)
+        .where("owner_position > 1")
+        .order(:owner_position)
+        .group_by { |entry| by_car[entry.car_id].id }
+    end
+
+    def tell_previous_owner(previous, entry)
+      return if previous.user.nil?
+
+      locale = previous.user.effective_locale
+      car = [entry.car_model&.name, "##{entry.plaque_number}"].compact.join(" ")
+      # A new owner who hides their details isn't named here either.
+      key = entry.details_hidden ? "new_owner_hidden" : "new_owner"
+
+      Notification.create!(
+        notification_type: Notification.types[:custom],
+        user_id: previous.user_id,
+        data: {
+          message: "car_registry.new_owner",
+          title: "car_registry.title",
+          display_username: I18n.t("car_registry.title", locale: locale),
+          topic_title:
+            I18n.t(
+              "car_registry.notifications.#{key}",
+              car: car,
+              username: entry.username,
+              locale: locale,
+            ),
+          car_registry_search: previous.username,
+        }.to_json,
+      )
+    end
+
     def can_edit?(entry)
       current_user.admin? || entry.user_id == current_user.id
     end
@@ -148,10 +221,16 @@ module ::CarRegistry
 
       if params[:q].present?
         query = "%#{::ActiveRecord::Base.sanitize_sql_like(params[:q].to_s.downcase)}%"
-        relation =
-          relation.where(
-            "LOWER(username) LIKE :q OR LOWER(reg_number) LIKE :q OR LOWER(plaque_number) LIKE :q OR LOWER(forum_name) LIKE :q OR LOWER(unique_information) LIKE :q",
+        visible = ::CarRegistry::CarRegistryEntry.details_visible_sql(current_user)
+        found =
+          ::CarRegistry::CarRegistryEntry.where(
+            "LOWER(plaque_number) LIKE :q OR (#{visible} AND (LOWER(username) LIKE :q OR LOWER(reg_number) LIKE :q OR LOWER(forum_name) LIKE :q OR LOWER(unique_information) LIKE :q))",
             q: query,
+          )
+        # Finding any owner of a car, past or present, finds the car.
+        relation =
+          relation.where(id: found.select(:id)).or(
+            relation.where(car_id: found.where.not(car_id: nil).select(:car_id)),
           )
       end
 
@@ -161,6 +240,11 @@ module ::CarRegistry
     def apply_sort(relation)
       expressions = SORTS[params[:sort].to_s]
       return relation.order(updated_at: :desc, id: :desc) if expressions.blank?
+
+      if PRIVATE_SORTS.include?(params[:sort].to_s)
+        visible = ::CarRegistry::CarRegistryEntry.details_visible_sql(current_user)
+        expressions = expressions.map { |sql| "CASE WHEN #{visible} THEN #{sql} END" }
+      end
 
       direction = params[:dir].to_s == "desc" ? "DESC" : "ASC"
       order = expressions.map { |sql| "#{sql} #{direction} NULLS LAST" }.join(", ")
@@ -180,6 +264,10 @@ module ::CarRegistry
         :car_reg_date,
         :forum_name,
         :unique_information,
+        :plaque_type,
+        :owned_from,
+        :sold_on,
+        :details_hidden,
       )
     end
   end

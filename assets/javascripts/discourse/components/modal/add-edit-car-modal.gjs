@@ -1,3 +1,4 @@
+import { fn } from "@ember/helper";
 import { on } from "@ember/modifier";
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
@@ -8,6 +9,7 @@ import DModalCancel from "discourse/components/d-modal-cancel";
 import i18n from "discourse/helpers/i18n";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import { carSummary } from "../../lib/car-summary";
 
 // Ids can be numbers or text depending on whether they were just picked.
 const isSelected = (id, value) => String(id) === String(value ?? "");
@@ -22,6 +24,12 @@ export default class AddEditCarModal extends Component {
   @tracked carRegDate = this.args.model?.car?.car_reg_date?.slice(0, 10) ?? "";
   @tracked forumName = this.args.model?.car?.forum_name ?? "";
   @tracked uniqueInformation = this.args.model?.car?.unique_information ?? "";
+  @tracked plaqueType = this.args.model?.car?.plaque_type ?? "";
+  @tracked ownedFrom = this.args.model?.car?.owned_from ?? "";
+  @tracked soldOn = this.args.model?.car?.sold_on ?? "";
+  @tracked detailsHidden = this.args.model?.car?.details_hidden ?? false;
+  // Cars already listed with this plaque, once the server has found some.
+  @tracked sameCars = null;
   @tracked isSaving = false;
   @tracked errorMessage = "";
 
@@ -30,6 +38,9 @@ export default class AddEditCarModal extends Component {
   }
 
   get titleKey() {
+    if (this.sameCars) {
+      return "car_registry.same_car.title";
+    }
     return this.isEditing
       ? "car_registry.modal.title_edit"
       : "car_registry.modal.title_new";
@@ -55,6 +66,32 @@ export default class AddEditCarModal extends Component {
       class="add-edit-car-modal"
     >
       <:body>
+        {{#if this.sameCars}}
+          <p>{{i18n "car_registry.same_car.explain"}}</p>
+          <ul class="car-registry-same-cars">
+            {{#each this.sameCars as |car|}}
+              <li>
+                <div>
+                  <strong>{{carSummary car}}</strong>
+                  <span>
+                    {{#if car.username}}
+                      {{i18n "car_registry.same_car.listed_as" name=car.username}}
+                    {{else}}
+                      {{i18n "car_registry.owners.hidden"}}
+                    {{/if}}
+                    {{car.reg_number}}
+                  </span>
+                </div>
+                <DButton
+                  @translatedLabel={{i18n "car_registry.same_car.new_owner"}}
+                  @action={{fn this.saveAsNewOwner car}}
+                  @disabled={{this.isSaving}}
+                  class="btn-primary"
+                />
+              </li>
+            {{/each}}
+          </ul>
+        {{else}}
         <div class="form-horizontal">
           <div class="control-group">
             <label>{{i18n "car_registry.modal.model_label"}}</label>
@@ -97,6 +134,15 @@ export default class AddEditCarModal extends Component {
           </div>
 
           <div class="control-group">
+            <label for="car-plaque-type">{{i18n "car_registry.modal.plaque_type_label"}}</label>
+            <select id="car-plaque-type" class="form-control" {{on "change" this.updatePlaqueType}}>
+              <option value="" selected={{isSelected "" this.plaqueType}}>{{i18n "car_registry.modal.no_plaque_type"}}</option>
+              <option value="uk" selected={{isSelected "uk" this.plaqueType}}>{{i18n "car_registry.plaque_types.uk"}}</option>
+              <option value="non_uk" selected={{isSelected "non_uk" this.plaqueType}}>{{i18n "car_registry.plaque_types.non_uk"}}</option>
+            </select>
+          </div>
+
+          <div class="control-group">
             <label>{{i18n "car_registry.modal.reg_number_label"}}</label>
             <input class="form-control" value={{this.regNumber}} {{on "input" this.updateRegNumber}} />
           </div>
@@ -115,7 +161,27 @@ export default class AddEditCarModal extends Component {
             <label>{{i18n "car_registry.modal.unique_info_label"}}</label>
             <textarea class="form-control" rows="5" {{on "input" this.updateUniqueInformation}}>{{this.uniqueInformation}}</textarea>
           </div>
+
+          <div class="control-group car-registry-date-pair">
+            <div>
+              <label for="car-owned-from">{{i18n "car_registry.modal.owned_from_label"}}</label>
+              <input id="car-owned-from" type="date" class="form-control" value={{this.ownedFrom}} {{on "input" this.updateOwnedFrom}} />
+            </div>
+            <div>
+              <label for="car-sold-on">{{i18n "car_registry.modal.sold_on_label"}}</label>
+              <input id="car-sold-on" type="date" class="form-control" value={{this.soldOn}} {{on "input" this.updateSoldOn}} />
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="checkbox-label">
+              <input type="checkbox" checked={{this.detailsHidden}} {{on "change" this.updateDetailsHidden}} />
+              {{i18n "car_registry.modal.hide_label"}}
+            </label>
+            <p class="car-registry-help">{{i18n "car_registry.modal.hide_help"}}</p>
+          </div>
         </div>
+        {{/if}}
       </:body>
 
       <:footer>
@@ -127,13 +193,27 @@ export default class AddEditCarModal extends Component {
             class="btn-danger"
           />
         {{/if}}
-        <DModalCancel @close={{@closeModal}} />
-        <DButton
-          @translatedLabel={{i18n "car_registry.modal.save_button"}}
-          @action={{this.save}}
-          @disabled={{this.isSaving}}
-          class="btn-primary"
-        />
+        {{#if this.sameCars}}
+          <DButton
+            @translatedLabel={{i18n "car_registry.same_car.different"}}
+            @action={{this.saveAsDifferentCar}}
+            @disabled={{this.isSaving}}
+            class="btn-default"
+          />
+          <DButton
+            @translatedLabel={{i18n "car_registry.same_car.back"}}
+            @action={{this.goBack}}
+            class="btn-flat"
+          />
+        {{else}}
+          <DModalCancel @close={{@closeModal}} />
+          <DButton
+            @translatedLabel={{i18n "car_registry.modal.save_button"}}
+            @action={{this.save}}
+            @disabled={{this.isSaving}}
+            class="btn-primary"
+          />
+        {{/if}}
       </:footer>
     </DModal>
   </template>
@@ -156,9 +236,18 @@ export default class AddEditCarModal extends Component {
   updateForumName(event) { this.forumName = event.target.value; }
   @action
   updateUniqueInformation(event) { this.uniqueInformation = event.target.value; }
+  @action
+  updatePlaqueType(event) { this.plaqueType = event.target.value; }
+  @action
+  updateOwnedFrom(event) { this.ownedFrom = event.target.value; }
+  @action
+  updateSoldOn(event) { this.soldOn = event.target.value; }
+  @action
+  updateDetailsHidden(event) { this.detailsHidden = event.target.checked; }
 
-  buildPayload() {
+  buildPayload(extra) {
     return {
+      ...extra,
       car: {
         model_id: this.modelId || null,
         location_id: this.locationId || null,
@@ -169,21 +258,49 @@ export default class AddEditCarModal extends Component {
         car_reg_date: this.carRegDate || null,
         forum_name: this.forumName,
         unique_information: this.uniqueInformation,
+        plaque_type: this.plaqueType,
+        owned_from: this.ownedFrom || null,
+        sold_on: this.soldOn || null,
+        details_hidden: this.detailsHidden,
       },
     };
   }
 
   @action
-  async save() {
+  save() {
+    return this.send();
+  }
+
+  @action
+  saveAsNewOwner(car) {
+    return this.send({ new_owner_of: car.id });
+  }
+
+  @action
+  saveAsDifferentCar() {
+    return this.send({ different_car: true });
+  }
+
+  @action
+  goBack() {
+    this.sameCars = null;
+  }
+
+  async send(extra) {
     this.isSaving = true;
     this.errorMessage = "";
 
     try {
       const id = this.args.model?.car?.id;
-      await ajax(id ? `/cars/${id}.json` : "/cars.json", {
+      const result = await ajax(id ? `/cars/${id}.json` : "/cars.json", {
         type: id ? "PUT" : "POST",
-        data: this.buildPayload(),
+        data: this.buildPayload(extra),
       });
+
+      if (result.same_cars) {
+        this.sameCars = result.same_cars;
+        return;
+      }
 
       this.args.model?.onSuccess?.();
       this.args.closeModal();

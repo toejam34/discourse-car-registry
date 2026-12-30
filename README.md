@@ -12,13 +12,18 @@ Native vehicle registry for TurboRenault's Discourse forum.
 - Registered members can add vehicles when `car_registry_allow_all_users_to_add` is enabled
 - Owners and administrators can edit/remove entries
 - Members can claim an entry with no owner ("This is my car"); admins approve or reject claims at `/review`
+- Plaques are marked UK or non-UK, because each had its own numbers
+- Each car is listed once, under its latest owner, with earlier owners in its history
+- Adding a car with a plaque that's already listed asks whether you're its new owner
+- Owners can add when they bought and sold the car, and can hide their details from other members
+- Admins can fill in plaque types, owner order and hidden details from an export of the old register. The file is private: it's read once, never stored, and must not be added to this repository
 - Members' cars are listed on their forum profile
 - Model/location administration APIs under `/admin/car_models` and `/admin/car_locations`
 - Light/dark theme-friendly styling
 
 ## Install from GitHub
 
-Add the plugin to the Discourse container's `app.yml` under `hooks.after_code`, or install it through the Discourse plugin configuration used by your deployment:
+Add the plugin to the Discourse container's `turborenault.yml` under `hooks.after_code`, or install it through the Discourse plugin configuration used by your deployment:
 
 ```yaml
 hooks:
@@ -32,10 +37,10 @@ hooks:
 Rebuild the app container:
 
 ```bash
-./launcher rebuild app
+./launcher rebuild turborenault
 ```
 
-Replace `app` with your actual Discourse container name if different.
+`turborenault` is the name of TurboRenault's Discourse container.
 
 ## API smoke tests
 

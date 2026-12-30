@@ -22,9 +22,36 @@ module ::CarRegistry
                :updated_at,
                :can_edit,
                :can_claim,
-               :claim_status
+               :claim_status,
+               :plaque_type,
+               :owned_from,
+               :sold_on,
+               :details_hidden,
+               :details_visible,
+               :previous_owners
+
+    ::CarRegistry::CarRegistryEntry::PRIVATE_FIELDS.each do |field|
+      define_method(field) { object.public_send(field) if details_visible }
+    end
+
+    def details_visible
+      object.details_visible_to?(scope&.user)
+    end
+
+    # Only sent for a car's latest owner, when the list has looked them up.
+    def previous_owners
+      (@options[:previous_owners][object.id] || []).map do |entry|
+        self.class.new(entry, scope: scope, root: false, claims: @options[:claims]).as_json
+      end
+    end
+
+    def include_previous_owners?
+      @options[:previous_owners].present?
+    end
 
     def avatar_url
+      return if !details_visible
+
       template = object.user&.avatar_template
       return nil if template.blank?
 
@@ -40,7 +67,7 @@ module ::CarRegistry
     end
 
     def car_reg_date_formatted
-      object.car_reg_date&.strftime("%d/%m/%Y")
+      car_reg_date&.strftime("%d/%m/%Y")
     end
 
     def can_claim

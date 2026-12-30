@@ -6,6 +6,7 @@ import { service } from "@ember/service";
 import discourseDebounce from "discourse/lib/debounce";
 import AddEditCarModal from "../components/modal/add-edit-car-modal";
 import ClaimCarModal from "../components/modal/claim-car-modal";
+import OldRegisterModal from "../components/modal/old-register-modal";
 
 // Keys match SORTS in the Rails CarsController; labels are in client.en.yml.
 const SORT_KEYS = [
@@ -32,6 +33,8 @@ export default class CarsController extends Controller {
   @tracked sort = "";
   @tracked dir = "asc";
   @tracked searchValue = "";
+  // Ids of the cars whose previous owners are showing.
+  @tracked openHistories = {};
 
   queryParams = ["q", "page", "model_id", "location_id", "sort", "dir"];
   sortKeys = SORT_KEYS;
@@ -153,6 +156,21 @@ export default class CarsController extends Controller {
         queryParams: { page: Number(this.page) + 1 },
       });
     }
+  }
+
+  @action
+  toggleHistory({ id }) {
+    this.openHistories = {
+      ...this.openHistories,
+      [id]: !this.openHistories[id],
+    };
+  }
+
+  @action
+  openOldRegisterModal() {
+    this.modal.show(OldRegisterModal, {
+      model: { onSuccess: () => this.router.refresh() },
+    });
   }
 
   @action
