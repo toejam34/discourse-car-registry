@@ -2,7 +2,7 @@
 
 # name: discourse-car-registry
 # about: A native vehicle and car registry directory for TurboRenault
-# version: 0.7.1
+# version: 0.7.2
 # authors: Andy
 # url: https://github.com/toejam34/discourse-car-registry
 

@@ -10,6 +10,9 @@ import CarRegistrySortHeader from "../components/car-registry-sort-header";
 const isSelected = (id, value) => String(id) === String(value ?? "");
 const ownerCount = (car) => car.previous_owners.length + 1;
 const plaqueType = (car) => `car_registry.plaque_types.${car.plaque_type}`;
+// "Megane RS280" under "Megane RS280" says nothing new.
+const repeatsModel = (car) =>
+  car.trim?.trim().toLowerCase() === car.model_name?.trim().toLowerCase();
 const columnLabel = (key) => `car_registry.columns.${key}`;
 
 <template>
@@ -187,7 +190,7 @@ const columnLabel = (key) => `car_registry.columns.${key}`;
                 data-label={{i18n "car_registry.columns.colour"}}
               >{{car.colour}}</td>
               <td
-                class="trim-col {{unless car.trim 'is-blank'}}"
+                class="trim-col {{unless car.trim 'is-blank'}} {{if (repeatsModel car) 'is-repeat'}}"
                 data-label={{i18n "car_registry.columns.trim"}}
               >{{car.trim}}</td>
               <td

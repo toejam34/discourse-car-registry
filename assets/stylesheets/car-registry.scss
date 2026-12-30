@@ -165,11 +165,13 @@
           padding: 0;
         }
 
-        border-bottom: 2px solid light-dark(rgba(0, 0, 0, 0.1), rgba(255, 255, 255, 0.08));
+        border-bottom: 2px solid
+          light-dark(rgba(0, 0, 0, 0.1), rgba(255, 255, 255, 0.08));
       }
 
       tbody tr {
-        border-bottom: 1px solid light-dark(rgba(0, 0, 0, 0.07), rgba(255, 255, 255, 0.06));
+        border-bottom: 1px solid
+          light-dark(rgba(0, 0, 0, 0.07), rgba(255, 255, 255, 0.06));
         transition: background-color 0.15s ease;
 
         &:nth-child(even) {
@@ -251,6 +253,169 @@
   }
 }
 
+// Wide: related details are stacked in one column (trim under model, date and
+// plaque under the reg number, notes under the car's name), so that the whole
+// table fits. The first and last grid rows only centre what is between them.
+@container car-registry (min-width: 720.02px) {
+  .car-registry-container .car-registry-table-wrapper table.car-registry-table {
+    --actions-width: 0;
+    display: block;
+
+    &:has(.actions-col .btn) {
+      --actions-width: 2.75rem;
+    }
+
+    thead,
+    tbody {
+      display: block;
+    }
+
+    tr {
+      display: grid;
+      grid-template-columns:
+        minmax(0, 2.4fr) minmax(0, 2.4fr) minmax(0, 1.3fr) minmax(0, 1.6fr)
+        minmax(0, 1.1fr) minmax(0, 2.2fr) var(--actions-width);
+      grid-template-rows: 1fr repeat(3, auto) 1fr;
+      column-gap: 1rem;
+      padding: 10px 12px;
+    }
+
+    thead tr {
+      background-color: light-dark(#e2e7ec, rgba(255, 255, 255, 0.07));
+      border-bottom: 2px solid
+        light-dark(rgba(0, 0, 0, 0.1), rgba(255, 255, 255, 0.08));
+    }
+
+    thead th,
+    tbody tr td {
+      min-width: 0;
+      padding: 0;
+      background: none;
+      border: 0;
+      overflow-wrap: anywhere;
+    }
+
+    thead th.notes-heading {
+      min-width: 0;
+    }
+
+    .car-registry-sort {
+      padding: 3px 0;
+    }
+
+    .user-heading,
+    .member-col {
+      grid-area: 1 / 1 / -1;
+      align-self: center;
+    }
+
+    .member-col {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.25rem 0.75rem;
+
+      .car-registry-history-button {
+        margin: 0;
+      }
+    }
+
+    .model-heading,
+    .model-col {
+      grid-area: 2 / 2;
+    }
+
+    .trim-heading,
+    .trim-col {
+      grid-area: 3 / 2;
+    }
+
+    .colour-heading,
+    .colour-col {
+      grid-area: 2 / 3 / span 3;
+    }
+
+    .reg_number-heading,
+    .reg-col {
+      grid-area: 2 / 4;
+    }
+
+    .reg_date-heading,
+    .date-col {
+      grid-area: 3 / 4;
+    }
+
+    .plaque-heading,
+    .plaque-col {
+      grid-area: 4 / 4;
+    }
+
+    .location-heading,
+    .location-col {
+      grid-area: 2 / 5 / span 3;
+    }
+
+    .forum_name-heading,
+    .name-col {
+      grid-area: 2 / 6;
+    }
+
+    .notes-heading,
+    .notes-col {
+      grid-area: 3 / 6 / span 2;
+    }
+
+    .actions-col {
+      grid-area: 1 / 7 / -1;
+      align-self: center;
+    }
+
+    .car-registry-empty {
+      grid-column: 1 / -1;
+    }
+
+    // The second and third lines are quieter than the first
+    .trim-heading,
+    .reg_date-heading,
+    .plaque-heading,
+    .notes-heading {
+      font-size: 0.85rem;
+      font-weight: 400;
+    }
+
+    tbody tr td {
+      &.trim-col,
+      &.date-col,
+      &.notes-col {
+        font-size: 0.85rem;
+        color: var(--primary-high);
+      }
+
+      &.is-blank,
+      &.is-repeat {
+        display: none;
+      }
+    }
+
+    // Close the gap when a line in the middle is missing
+    tbody tr {
+      &:has(.reg-col.is-blank) .date-col,
+      &:has(.reg-col.is-blank):has(.date-col.is-blank) .plaque-col {
+        grid-row: 2;
+      }
+
+      &:has(.reg-col.is-blank) .plaque-col,
+      &:has(.date-col.is-blank) .plaque-col {
+        grid-row: 3;
+      }
+
+      &:has(.name-col.is-blank) .notes-col {
+        grid-row: 2 / span 3;
+      }
+    }
+  }
+}
+
 // Medium: the search box gets a row to itself.
 @container car-registry (max-width: 860px) {
   .car-registry-container .car-registry-filters {
@@ -301,7 +466,10 @@
 
         tbody {
           display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+          grid-template-columns: repeat(
+            auto-fill,
+            minmax(min(300px, 100%), 1fr)
+          );
           gap: 0.75rem;
           border: 0;
 
@@ -311,7 +479,8 @@
             align-content: start;
             gap: 0.75rem 1rem;
             padding: 0.9rem 1rem;
-            border: 1px solid light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.1));
+            border: 1px solid
+              light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.1));
             border-radius: 10px;
             position: relative;
 
